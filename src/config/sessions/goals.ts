@@ -8,6 +8,7 @@ import {
   buildCreatedSessionGoal,
   buildUpdatedSessionGoalObjective,
   buildUpdatedSessionGoalStatus,
+  SessionGoalTransitionError,
 } from "./goals-transitions.js";
 import { patchSessionEntryCore } from "./session-accessor.js";
 import { withSessionEntryReadOnlyInWorker } from "./session-entry-read-runtime.js";
@@ -34,11 +35,16 @@ type CreateSessionGoalOptions = SessionGoalStoreOptions & {
 };
 
 type UpdateSessionGoalStatusOptions = SessionGoalStoreOptions & {
+  expectedGoalId?: string;
   status: Extract<SessionGoalStatus, "active" | "paused" | "blocked" | "complete">;
   note?: string;
 };
 
-export const MODEL_UPDATABLE_SESSION_GOAL_STATUSES = ["complete", "blocked"] as const;
+function assertGoalTarget(entry: SessionEntry, expectedGoalId: string | undefined): void {
+  if (expectedGoalId !== undefined && entry.goal?.id !== expectedGoalId) {
+    throw new SessionGoalTransitionError("Goal changed or was cleared; review the current goal.");
+  }
+}
 
 function nowMs(value: number | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : Date.now();
@@ -178,7 +184,10 @@ export async function updateSessionGoalStatus(
 ): Promise<SessionGoal> {
   return updateSessionGoal(
     options,
-    (entry, now) => buildUpdatedSessionGoalStatus(entry, options, now),
+    (entry, now) => {
+      assertGoalTarget(entry, options.expectedGoalId);
+      return buildUpdatedSessionGoalStatus(entry, options, now);
+    },
     (goal) => `goal status changed to ${goal.status}`,
   );
 }
@@ -220,7 +229,9 @@ async function updateSessionGoal(
   return { ...updated };
 }
 
-export async function clearSessionGoal(options: SessionGoalStoreOptions): Promise<boolean> {
+export async function clearSessionGoal(
+  options: SessionGoalStoreOptions & { expectedGoalId?: string },
+): Promise<boolean> {
   let removed = false;
   const result = await patchSessionEntryCore(
     { sessionKey: options.sessionKey, storePath: options.storePath },
@@ -228,6 +239,7 @@ export async function clearSessionGoal(options: SessionGoalStoreOptions): Promis
       if (!entry.goal) {
         return null;
       }
+      assertGoalTarget(entry, options.expectedGoalId);
       removed = true;
       return { goal: undefined };
     },

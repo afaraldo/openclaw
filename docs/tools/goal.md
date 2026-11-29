@@ -210,13 +210,16 @@ OpenClaw exposes three goal tools to agent harnesses:
 | ------------- | ------------------------------------------------------------------------------------------------------------ |
 | `get_goal`    | Read the current session goal: status, objective, token usage, and token budget.                             |
 | `create_goal` | Create a goal only when explicitly requested. Replaces a completed goal; fails if an unfinished goal exists. |
-| `update_goal` | Mark the goal `complete` or `blocked`.                                                                       |
+| `update_goal` | Mark the goal `complete` or `blocked`, or explicitly `resume` or `clear` it.                                 |
 
-The model cannot pause, resume, clear, or replace an unfinished goal. Those stay
-operator/session controls through `/goal` and reset commands, so the agent
-cannot quietly move an unfinished target. An explicitly requested `create_goal`
-can replace a completed goal; it must not be used to invent more work after
-achievement.
+You can ask the agent to resume or clear the current goal in chat. It passes
+the ID from `get_goal` as `goal_id` with `status: "resume"` or `status: "clear"`,
+so it cannot change a replacement goal by mistake. Resume keeps the same
+objective and accounting (including the usual fresh window for an exhausted
+budget). Pursuit continues in the current turn, not a second concurrent run.
+Clear removes the goal without marking it achieved or deleting the conversation.
+If you asked for a replacement, the agent can then create the new goal. An
+ordinary request to do work does not authorize restarting or discarding a goal.
 
 `update_goal` should mark a goal `complete` only when the objective is
 verified against the full objective with no required work remaining. A nearly
@@ -278,7 +281,7 @@ unfinished goal with a status note explaining the stop; it does not mark the goa
 complete. Once the stopped work has fully settled, **Resume**
 can pursue the same goal again without clearing its history. Pause prevents further
 goal turns. Terminal errors and timeouts pause the goal as described above. Resuming a paused or limited
-goal remains an explicit operator action, not something the continuation does.
+goal requires an explicit request; an automatic continuation does not resume it on its own.
 
 Each settled automatic Goal turn increments `continuationTurns` once, including
 the turn that completes the Goal. Human Start and Resume turns do not increment it.
