@@ -7,7 +7,7 @@ if [[ "${1:-}" != --case ]]; then
   default_installer="$root/scripts/install-cli.sh"
   [[ ! -f "$root/public/install-cli.sh" ]] || default_installer="$root/public/install-cli.sh"
   for installer in "${@:-$default_installer}"; do
-    for scenario in transient ssh exhausted authentication ssh-auth missing lightweight annotated full retained retained-annotated; do
+    for scenario in main transient ssh exhausted authentication ssh-auth missing lightweight annotated full retained retained-annotated; do
       fixture="$(mktemp -d)"
       mkdir -p "$fixture/home"
       result=0
@@ -88,7 +88,28 @@ else
 fi
 printf 'main\n' > "$seed/state.txt"
 command git -C "$seed" commit -qam main
-if [[ "$scenario" == full ]]; then
+if [[ "$scenario" == main ]]; then
+  OPENCLAW_VERSION=main
+  expected="$(command git -C "$seed" rev-parse HEAD)"
+  command git clone -q --depth 1 --branch "$ref" "file://$seed" "$repo"
+
+  ensure_node() { :; }
+  ensure_pnpm() { :; }
+  should_prefer_offline_pnpm_install() { return 1; }
+  run_pnpm() {
+    [[ "$3" == install && "$4" == --no-frozen-lockfile ]] || exit 91
+    exit 73
+  }
+  set +e
+  (set -e; install_openclaw_from_git "$repo") > "$work/reinstall.log" 2>&1
+  result=$?
+  set -e
+  [[ "$result" == 73 ]] || { cat "$work/reinstall.log"; exit 1; }
+  [[ "$(command git -C "$repo" rev-parse HEAD)" == "$expected" ]] || exit 1
+  [[ "$(command git -C "$repo" symbolic-ref --short HEAD)" == main ]] || exit 1
+  printf 'PASS: %s %s\n' "$(basename "$installer")" "$scenario"
+  exit 0
+elif [[ "$scenario" == full ]]; then
   command git clone -q --no-tags "file://$seed" "$repo"
 elif [[ "$scenario" == retained* ]]; then
   command git clone -q --depth 3 --no-tags "file://$seed" "$repo"
