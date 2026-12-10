@@ -90,6 +90,7 @@ export function ChatSendStatus(props: { status: SendStatus; actions: ChatSendSta
       case "sending":
         return t("chat.queue.states.sending");
     }
+    return state satisfies never;
   };
   return (
     <Show when={props.status}>
