@@ -505,7 +505,6 @@ const enCron = {
       schedulerOff: "Scheduler disabled",
       refreshing: "Refreshing...",
       paused: "Paused",
-      tasksTab: "Automations",
       runHistory: "All runs",
       unread: "Unread",
     },
