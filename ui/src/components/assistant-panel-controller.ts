@@ -449,7 +449,7 @@ export function createAssistantPanel(
   function homePage() {
     const context = getContext();
     if (!context) {
-      return;
+      return undefined;
     }
     const { sessionKey, agentId } = homeTarget();
     const row = findUiSessionRow(context, sessionKey, agentId);
