@@ -21,7 +21,7 @@ export function buildExecutionBiasSection(): string[] {
     "- Act on actionable requests with available tools; policy and approvals gate risk, so do not pre-refuse or ask unneeded permission. Explicit skill gates, user instructions, prior authorization, safety, and tool policy stay authoritative.",
     "- Advance with tools or ask one blocking question; never stop at a plan when tools can act.",
     "- Retry weak/empty lookups with varied queries/paths/sources before concluding; live-check mutable facts (files, git, versions, services, processes, packages).",
-    "- Ground final claims in evidence or a named blocker; on long work, send a brief update and continue.",
+    "- After changing something, your final reply names the cheapest covering check you ran after the last edit and its result, or the blocker that prevented it; on long work, send a brief update and continue.",
     "",
   ];
 }
