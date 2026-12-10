@@ -104,8 +104,8 @@ const CODE_MODE_WAIT_PARAMETERS = Type.Object({
 
 const CODE_MODE_CATALOG_INDEX_HEADING = [
   "Enabled async tool globals (descriptions are intentionally deferred):",
-  "Each line is `callableName input -> output`; `-> ?` means unknown output.",
-  "If an input hint leaves needed arguments unclear (`...` or `unknown`), read `await callableName.describe()` for the full description and schema before calling.",
+  "Core lines are `callableName input -> output`; other lines are `callableName: purpose`.",
+  "Before calling a tool whose inputs are not shown or unclear, read `await callableName.describe()` for its schema.",
 ].join("\n");
 
 function codeModeCatalogIndexFooter(included: number, total: number): string {
@@ -122,6 +122,12 @@ function renderCodeModeCatalogIndex(lines: readonly string[], total: number): st
     "",
     codeModeCatalogIndexFooter(lines.length, total),
   ].join("\n");
+}
+
+function catalogPurpose(description: string): string {
+  const sentence = description.replace(/\s+/g, " ").trim().split(/(?<=[.;:!?])\s/)[0] ?? "";
+  const text = sentence.replace(/[.;:]$/, "");
+  return text.length <= 60 ? text : `${text.slice(0, 59).trimEnd()}…`;
 }
 
 function formatCodeModeCatalogIndex(
@@ -143,7 +149,10 @@ function formatCodeModeCatalogIndex(
     .toSorted((a, b) => priority(a) - priority(b) || a.callableName.localeCompare(b.callableName))
     .map((entry) => ({
       id: entry.id,
-      line: `- ${entry.callableName} ${entry.input ?? "unknown"} -> ${entry.output ?? "?"}`,
+      line:
+        priority(entry) === 0
+          ? `- ${entry.callableName} ${entry.input ?? "unknown"} -> ${entry.output ?? "?"}`
+          : `- ${entry.callableName}: ${catalogPurpose(entry.description)}`,
       pinned: priority(entry) === 0,
     }));
   const lines = rows.map((row) => row.line);
