@@ -142,6 +142,13 @@ suite.define(() => {
         const first = await gateway.waitForRequest("chat.send");
         const firstParams = requireRecord(first.params);
         const runId = requireString(firstParams.idempotencyKey, "original idempotency key");
+        const row = page.locator(".chat-group.user", { hasText: prompt });
+        const sending = row.getByText("Sending…", { exact: true });
+        await expectBrowser(sending).toBeVisible();
+        await expectBrowser(row.locator("time, .chat-send-status button")).toHaveCount(0);
+        if (outcome === "duplicate") {
+          await composerFor(page).fill("Keep this next draft.");
+        }
         await gateway.setOnline(false);
         const pending = page.locator('.chat-send-status[data-send-state="waiting-reconnect"]');
         await pending.getByText("Waiting for reconnect", { exact: true }).waitFor();
@@ -189,12 +196,13 @@ suite.define(() => {
           expect(nextParams).toEqual({ ...firstParams, __controlUiReconnectResume: true });
           expect(await page.locator(".chat-queue").count()).toBe(0);
           await expectBrowser(userFor(page, prompt, true)).toHaveCount(1);
-          await expectBrowser(page.locator(".chat-send-status")).toHaveCount(0);
+          await expectBrowser(sending).toBeVisible();
+          await expectBrowser(row.locator("time, .chat-send-status button")).toHaveCount(0);
           if (artifactDir && outcome === "duplicate") {
             const frame = await takeControlUiScreenshotFrame(
               page,
               page.locator("openclaw-chat-pane"),
-              [userFor(page, prompt, true), page.locator(".chat-group.user time")],
+              [userFor(page, prompt, true), sending],
               { animations: "disabled" },
             );
             await writeFile(path.join(artifactDir, "after-replaying-original-key.png"), frame.png);
@@ -250,8 +258,12 @@ suite.define(() => {
             1,
           );
           await page.locator('.chat-bubble[data-entry-id="different-history-turn"]').waitFor();
-          await expectBrowser(page.locator(".chat-send-status")).toHaveCount(0);
-          await page.locator(".chat-group.user", { hasText: prompt }).locator("time").waitFor();
+          await expectBrowser(sending).toBeVisible();
+          const otherRow = page.locator(".chat-group.user", {
+            hasText: "different delivered turn",
+          });
+          await expectBrowser(otherRow.locator(".chat-send-status")).toHaveCount(0);
+          await expectBrowser(otherRow.locator("time")).toHaveCount(1);
           await expectBrowser(userFor(page, prompt, true)).toHaveCount(1);
           await expectRequestCountStable(gateway, "chat.send", 2);
 
@@ -260,6 +272,8 @@ suite.define(() => {
             '.chat-group.user .chat-bubble[data-entry-id="accepted-history-turn"]',
           );
           await durableBubble.waitFor();
+          await expectBrowser(row.locator(".chat-send-status")).toHaveCount(0);
+          await expectBrowser(row.locator("time")).toHaveCount(1);
           await expectBrowser(userFor(page, prompt, true)).toHaveCount(1);
           const displayMatch = { sessionKey: "agent:main:main", limit: 80 };
           const refreshBefore = (await gateway.getRequests("chat.history", displayMatch)).length;
@@ -283,6 +297,7 @@ suite.define(() => {
           expect(await durableBubble.getByText(prompt, { exact: true }).count()).toBe(1);
           await expectRequestCountStable(gateway, "chat.send", 2);
           await gateway.resolveDeferred("chat.history");
+          await expectBrowser(composerFor(page)).toHaveValue("Keep this next draft.");
           await expectBrowser(durableBubble).toHaveCount(1);
           await expectBrowser(userFor(page, prompt, true)).toHaveCount(1);
         } else {

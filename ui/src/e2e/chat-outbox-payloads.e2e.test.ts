@@ -96,8 +96,8 @@ suite.define(() => {
       await page.reload();
       await waitForControlUiGatewayReady(page);
       const retainedTurn = paneFor(page).locator(".chat-group.user", { hasText: message });
-      await retainedTurn.locator("time.chat-group-timestamp").waitFor();
-      expect(await retainedTurn.locator(".chat-send-status").count()).toBe(0);
+      await retainedTurn.getByText("Sending…", { exact: true }).waitFor();
+      expect(await retainedTurn.locator("time, .chat-send-status button").count()).toBe(0);
       await expectRequestCountStable(gateway, "chat.send", 0);
       // Automatic replay waits for a private copy of the complete Blob payload.
       expect(await releasePreviewReads()).toBeGreaterThan(0);

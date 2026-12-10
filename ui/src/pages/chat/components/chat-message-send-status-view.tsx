@@ -62,17 +62,35 @@ export function ChatSendStatus(props: { status: SendStatus; actions: ChatSendSta
     props.actions.queuedMessageAction?.id === props.status?.id
       ? props.actions.queuedMessageAction
       : undefined;
-  const pending = () =>
-    props.status && props.status.state !== "failed" && props.status.state !== "held";
+  const needsReview = () => props.status?.state === "failed" || props.status?.state === "held";
   const reconnecting = () => isChatSendReconnecting(props.status?.state, props.actions.connected);
   const retry = () =>
-    pending() ? undefined : (action()?.onAction ?? props.actions.onRetryQueuedMessage);
+    needsReview() ? (action()?.onAction ?? props.actions.onRetryQueuedMessage) : undefined;
   const discard = () =>
-    props.status
+    needsReview() || reconnecting()
       ? action()
         ? action()?.onDiscard
         : props.actions.onDiscardQueuedMessage
       : undefined;
+  const label = (state: NonNullable<SendStatus>["state"]) => {
+    switch (state) {
+      case "failed":
+        return t("chat.queue.notSent");
+      case "held":
+        return t("chat.queue.states.needsReview");
+      case "waiting-model":
+        return t("chat.queue.states.applyingSettings");
+      case "waiting-idle":
+        return t("chat.queue.states.waitingToSend");
+      case "waiting-reconnect":
+        return t(
+          reconnecting() ? "chat.queue.states.waitingForReconnect" : "chat.queue.states.sending",
+        );
+      case "submitting":
+      case "sending":
+        return t("chat.queue.states.sending");
+    }
+  };
   return (
     <Show when={props.status}>
       {(status) => (
@@ -83,15 +101,7 @@ export function ChatSendStatus(props: { status: SendStatus; actions: ChatSendSta
         >
           <span class="chat-send-status__part">
             <span aria-hidden="true">{"·"}</span>
-            <span>
-              {t(
-                reconnecting()
-                  ? "chat.queue.states.waitingForReconnect"
-                  : status().state === "held"
-                    ? "chat.queue.states.needsReview"
-                    : "chat.queue.notSent",
-              )}
-            </span>
+            <span>{label(status().state)}</span>
           </span>
           <SendStatusAction
             kind="retry"

@@ -230,24 +230,37 @@ describe("grouped chat rendering", () => {
       retry: false,
       discard: true,
     },
-    { state: "submitting", label: undefined, actionLabel: undefined, retry: false, discard: false },
-    { state: "sending", label: undefined, actionLabel: undefined, retry: false, discard: false },
+    {
+      state: "submitting",
+      label: "Sending…",
+      actionLabel: undefined,
+      retry: false,
+      discard: false,
+    },
+    { state: "sending", label: "Sending…", actionLabel: undefined, retry: false, discard: false },
+    {
+      state: "waiting-reconnect",
+      label: "Sending…",
+      actionLabel: undefined,
+      retry: false,
+      discard: false,
+    },
     {
       state: "waiting-model",
-      label: undefined,
+      label: "Applying session settings",
       actionLabel: undefined,
       retry: false,
       discard: false,
     },
     {
       state: "waiting-idle",
-      label: undefined,
+      label: "Waiting to send",
       actionLabel: undefined,
       retry: false,
       discard: false,
     },
   ] as const)(
-    "shows only actionable $state delivery status ($actionLabel)",
+    "shows $label and the available actions for $state",
     ({ state, label, actionLabel, retry: canRetry, discard: canDiscard }) => {
       const onRetryQueuedMessage = vi.fn();
       const onDiscardQueuedMessage = vi.fn();
@@ -263,6 +276,7 @@ describe("grouped chat rendering", () => {
         }),
         "user",
         {
+          connected: label !== "Waiting for reconnect",
           onRetryQueuedMessage,
           onDiscardQueuedMessage,
           queuedMessageAction: actionLabel
@@ -272,13 +286,6 @@ describe("grouped chat rendering", () => {
       );
 
       const status = element(".chat-send-status");
-      if (!label) {
-        expect(status).toBeNull();
-        expect(requireElement(".chat-group-timestamp", HTMLTimeElement).dateTime).toBe(
-          new Date(1_000).toISOString(),
-        );
-        return;
-      }
       expect(status).not.toBeNull();
       expect(status?.title).toBe("Delivery diagnostic");
       expect(status?.textContent).toContain(label);
