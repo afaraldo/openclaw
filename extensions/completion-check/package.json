@@ -1,0 +1,15 @@
+{
+  "name": "@openclaw/completion-check",
+  "version": "2026.12.7",
+  "private": true,
+  "description": "One completion check before a headless agent run finishes",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

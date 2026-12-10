@@ -256,10 +256,15 @@ function prepareStream(
             }
             if (outcome.action === "revise") {
               if (event.hadDeterministicSideEffect) {
-                log.warn(
-                  `before_agent_finalize requested revision after potential side effects; not rewinding ` +
-                    `runId=${attempt.runId} sessionId=${attempt.sessionId}`,
+                await activeSession.sendCustomMessage(
+                  {
+                    customType: "openclaw.before-agent-finalize-revision",
+                    display: false,
+                    content: outcome.reason,
+                  },
+                  { deliverAs: "followUp" },
                 );
+                return { continueCurrentTurn: true };
               } else if (!event.assistantEntryId) {
                 log.warn(
                   `before_agent_finalize revision lacks a persisted assistant entry; not rewinding ` +

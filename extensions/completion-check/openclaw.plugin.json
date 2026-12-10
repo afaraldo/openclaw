@@ -1,0 +1,9 @@
+{
+  "id": "completion-check",
+  "name": "Completion Check",
+  "description": "Asks a run that used tools to check its work against the original request once before it finishes.",
+  "categories": ["agent-orchestration"],
+  "activation": { "onStartup": true },
+  "enabledByDefault": false,
+  "configSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+}
